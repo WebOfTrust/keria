@@ -5,18 +5,40 @@ keria.db.basing module
 
 """
 
+import json
 from dataclasses import dataclass
 from ordered_set import OrderedSet as oset
 
 from keri.core import coring
 from keri.db import dbing, subing, koming
 
-SCALAR_TYPES = ("string", "number")
+SCALAR_TYPES = ("string", "number", "integer", "boolean")
 
 ISSUER_FIELD = coring.Pather(path=["i"])
 ISSUEE_FIELD = coring.Pather(path=["a", "i"])
 SCHEMA_FIELD = coring.Pather(path=["s"])
 REGISTRY_FIELD = coring.Pather(path=["ri"])
+
+
+def indexValue(value):
+    if isinstance(value, str):
+        return value
+    # JSON gives 21.0 and 21 the same value, so they must share an index key
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return json.dumps(value)
+
+
+def indexKey(paths, sad):
+    """Returns the index key for the values at paths in sad, or None if any path is missing"""
+    values = []
+    for path in paths:
+        try:
+            values.append(indexValue(coring.Pather(qb64=path).resolve(sad)))
+        except KeyError:
+            return None
+
+    return "".join(values)
 
 
 @dataclass
@@ -220,15 +242,9 @@ class Seeker(dbing.LMDBer):
             indexes = self.generateIndexes(schemaSaid)
 
         for index in indexes:
-            db = self.indexes[index]
             idx = self.dynIdx.get(keys=(index,))
-            values = []
-            for path in idx.paths:
-                pather = coring.Pather(qb64=path)
-                values.append(pather.resolve(creder.sad))
-
-            value = "".join(values)
-            db.add(keys=(value,), val=saider)
+            if (value := indexKey(idx.paths, creder.sad)) is not None:
+                self.indexes[index].add(keys=(value,), val=saider)
 
     def unindex(self, said):
         if (saider := self.reger.saved.get(keys=(said,))) is None:
@@ -240,15 +256,9 @@ class Seeker(dbing.LMDBer):
             raise ValueError(f"No known indexes for schema {creder.schema}")
 
         for index in indexes:
-            db = self.indexes[index]
             idx = self.dynIdx.get(keys=(index,))
-            values = []
-            for path in idx.paths:
-                pather = coring.Pather(qb64=path)
-                values.append(pather.resolve(creder.sad))
-
-            value = "".join(values)
-            db.rem(keys=(value,), val=saider)
+            if (value := indexKey(idx.paths, creder.sad)) is not None:
+                self.indexes[index].rem(keys=(value,), val=saider)
 
     def generateIndexes(self, said):
         """Parse schema of said, create schIdx entry keyed to said of schema and the subkey indexes in
@@ -311,7 +321,9 @@ class Seeker(dbing.LMDBer):
                 self.dynIdx.pin(keys=(subkey,), val=idx)
             self.schIdx.add(keys=(said,), val=subkey)
 
-            for field in (ISSUER_FIELD, ISSUEE_FIELD):
+            for field in (
+                (ISSUER_FIELD,) if attestation else (ISSUER_FIELD, ISSUEE_FIELD)
+            ):
                 subkey = f"{field.qb64}.{pather.qb64}"
                 if subkey not in self.indexes:
                     self.indexes[subkey] = subing.CesrDupSuber(
@@ -525,7 +537,7 @@ class Cursor:
             return None
 
         idx = self.seeker.indexes[index]
-        val = "".join(self.values)
+        val = "".join(indexValue(value) for value in self.values)
         return [val.qb64 for val in idx.getIter(keys=(val,))]
 
     def indexScan(self):
@@ -662,6 +674,9 @@ class Eq:
             )
 
         val = self.pather.resolve(args[0])
+        # python treats True == 1, JSON does not
+        if isinstance(val, bool) != isinstance(self.value, bool):
+            return False
         return val == self.value
 
     @property
@@ -669,7 +684,7 @@ class Eq:
         return self.pather.qb64
 
     def index(self, idx):
-        return [val.qb64 for val in idx.getIter(keys=(self.value,))]
+        return [val.qb64 for val in idx.getIter(keys=(indexValue(self.value),))]
 
 
 class Begins:
