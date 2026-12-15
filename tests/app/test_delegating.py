@@ -16,6 +16,7 @@ from keri import kering
 from keri.app import habbing
 from keri.app.delegating import DelegateRequestHandler
 from keri.core import coring, eventing, parsing
+from keri.db import dbing
 
 from keria.app import aiding, delegating, notifying, scheduling
 from keria.core import longrunning
@@ -322,3 +323,24 @@ def test_delegator_end(helpers):
             doist.recur(deeds=deeds)
             if count > 10:
                 raise Exception("Delegatee never saw the successful anchor")
+
+
+def test_anchorer_seals_approved_event():
+    """The approval seal belongs to the approved event, not to the latest event."""
+    with habbing.openHby(name="seal", temp=True) as hby:
+        anchorer = delegating.Anchorer(hby=hby)
+        delegator = hby.makeHab("delegator")
+        proxy = hby.makeHab("proxy")
+        delegate = hby.makeHab("delegate", delpre=delegator.pre)
+        anchorer.delegation(pre=delegate.pre, proxy=proxy)
+        anchorer.processPartialWitnessEscrow()
+
+        # The AID moves on before its approval is found
+        delegate.interact()
+        latest = delegate.kever.serder.said
+        delegator.interact(data=[dict(i=delegate.pre, s="0", d=delegate.pre)])
+        anchorer.processUnanchoredEscrow()
+
+        couple = coring.Seqner(sn=1).qb64b + delegator.kever.serder.saidb
+        assert bytes(hby.db.getAes(dbing.dgKey(delegate.pre, delegate.pre))) == couple
+        assert hby.db.getAes(dbing.dgKey(delegate.pre, latest)) is None

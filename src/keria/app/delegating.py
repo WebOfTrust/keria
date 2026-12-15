@@ -164,7 +164,7 @@ class Anchorer(doing.DoDoer):
             ):
                 seqner = coring.Seqner(sn=dserder.sn)
                 couple = seqner.qb64b + dserder.saidb
-                dgkey = dbing.dgKey(kever.prefixer.qb64b, kever.serder.saidb)
+                dgkey = dbing.dgKey(serder.preb, serder.saidb)
                 self.hby.db.setAes(
                     dgkey, couple
                 )  # authorizer event seal (delegator/issuer)
