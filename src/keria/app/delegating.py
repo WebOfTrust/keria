@@ -59,6 +59,10 @@ class Anchorer(doing.DoDoer):
         self.witDoer = agenting.Receiptor(hby=self.hby)
         self.escrowDoer = doing.doify(self.escrowDo, tock=hby.tocks["anchorerEscrow"])
         self.proxy = proxy
+        # Open messengers to witnesses by (delegatee prefix, event SAID), then by
+        # witness. Only the dpub escrow is durable: after a restart, an entry without
+        # messengers is sent again.
+        self.messengers = dict()
 
         super(Anchorer, self).__init__(
             doers=[
@@ -146,6 +150,7 @@ class Anchorer(doing.DoDoer):
     def processEscrows(self):
         self.processPartialWitnessEscrow()
         self.processUnanchoredEscrow()
+        self.processWitnessPublication()
 
     def processUnanchoredEscrow(self):
         """
@@ -164,20 +169,62 @@ class Anchorer(doing.DoDoer):
             ):
                 seqner = coring.Seqner(sn=dserder.sn)
                 couple = seqner.qb64b + dserder.saidb
-                dgkey = dbing.dgKey(kever.prefixer.qb64b, kever.serder.saidb)
+                dgkey = dbing.dgKey(serder.preb, serder.saidb)
                 self.hby.db.setAes(
                     dgkey, couple
                 )  # authorizer event seal (delegator/issuer)
 
-                # Move to escrow waiting for witness receipts
+                # Move to escrow waiting for the witnesses to get the delegator's KEL
                 logger.info(
                     "[%s]: Delegation approval received, %s confirmed", pre, serder.pre
                 )
-                self.hby.db.cdel.put(
-                    keys=(pre, coring.Seqner(sn=serder.sn).qb64),
-                    val=coring.Saider(qb64=serder.said),
-                )
+                self.hby.db.dpub.put(keys=(pre, said), val=serder)
                 self.hby.db.dune.rem(keys=(pre, said))
+
+    def processWitnessPublication(self):
+        """
+        Process escrow of approved delegated events whose witnesses must still be sent the
+        delegation chain. A witness does not serve a delegated identifier until it holds the
+        delegator's KEL, and a verifier cannot accept the delegated event until that KEL
+        includes the approving anchor, so publication follows approval and precedes completion.
+        """
+        for (pre, said), serder in self.hby.db.dpub.getItemIter():
+            hab = self.hby.habs[pre]
+            messengers = self.messengers.setdefault((pre, said), dict())
+            unsent = [wit for wit in hab.kever.wits if wit not in messengers]
+            if unsent:
+                kel = bytearray()
+                for msg in self.hby.db.cloneDelegation(hab.kever):
+                    kel.extend(msg)
+                for wit in unsent:
+                    try:
+                        messenger = agenting.messenger(hab, wit)
+                    except (kering.ConfigurationError, OSError) as ex:
+                        # Unresolvable witness: leave it unsent and try again next pass
+                        logger.error(
+                            "[%s]: cannot reach witness %s to send delegator KEL: %s",
+                            pre,
+                            wit,
+                            ex,
+                        )
+                        continue
+                    messenger.msgs.append(bytearray(kel))
+                    messengers[wit] = messenger
+                    self.extend([messenger])
+
+            if len(messengers) < len(hab.kever.wits) or not all(
+                messenger.idle for messenger in messengers.values()
+            ):
+                continue
+
+            self.remove(list(messengers.values()))
+            del self.messengers[(pre, said)]
+            logger.info("[%s]: Delegator KEL sent to witnesses of %s", pre, said)
+            self.hby.db.cdel.put(
+                keys=(pre, coring.Seqner(sn=serder.sn).qb64),
+                val=coring.Saider(qb64=serder.said),
+            )
+            self.hby.db.dpub.rem(keys=(pre, said))
 
     def processPartialWitnessEscrow(self):
         """
