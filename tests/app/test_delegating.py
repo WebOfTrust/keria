@@ -10,10 +10,11 @@ import json
 import time
 import pytest
 from contextlib import closing
+from types import SimpleNamespace
 
-from hio.base import doing
-from keri import kering
-from keri.app import habbing
+from hio.base import doing, tyming
+from keri import core, kering
+from keri.app import habbing, indirecting
 from keri.app.delegating import DelegateRequestHandler
 from keri.core import coring, eventing, parsing
 from keri.db import dbing
@@ -323,6 +324,119 @@ def test_delegator_end(helpers):
             doist.recur(deeds=deeds)
             if count > 10:
                 raise Exception("Delegatee never saw the successful anchor")
+
+
+def _replay(src, pre, dst):
+    """Parse the KEL of pre held by src into dst, as a remote party would."""
+    kvy = eventing.Kevery(db=dst.db, lax=True, local=False)
+    for msg in src.db.clonePreIter(pre=pre):
+        parsing.Parser().parse(ims=bytearray(msg), kvy=kvy)
+    kvy.processEscrows()
+
+
+@pytest.fixture
+def delegation(seeder):
+    """A delegated AID, awaiting approval, whose only witness is unknown to its delegator.
+
+    The delegator and delegatee must not share a witness: a shared witness already holds the
+    delegator's KEL and hides whether the delegatee's agent sends it.
+    """
+    with (
+        habbing.openHby(
+            name="wan", salt=core.Salter(raw=b"wann-the-witness").qb64, temp=True
+        ) as wanHby,
+        habbing.openHby(
+            name="tor", salt=core.Salter(raw=b"0123456789abcdef").qb64, temp=True
+        ) as torHby,
+        habbing.openHby(
+            name="tee", salt=core.Salter(raw=b"0123456789ghijkl").qb64, temp=True
+        ) as teeHby,
+    ):
+        witDoers = indirecting.setupWitness(
+            alias="wan", hby=wanHby, tcpPort=5632, httpPort=5642
+        )
+        wanHab = wanHby.habByName("wan")
+        seeder.seedWitEnds(teeHby.db, witHabs=[wanHab], protocols=[kering.Schemes.http])
+
+        tor = torHby.makeHab(name="tor")
+        _replay(torHby, tor.pre, teeHby)
+        proxy = teeHby.makeHab(name="proxy")
+        tee = teeHby.makeHab(name="tee", wits=[wanHab.pre], toad=1, delpre=tor.pre)
+
+        anchorer = delegating.Anchorer(hby=teeHby)
+        doist = doing.Doist(limit=0.0, tock=0.03125, doers=witDoers + [anchorer])
+        doist.enter()
+
+        def run(until, limit=10.0):
+            tymer = tyming.Tymer(tymth=doist.tymen(), duration=limit)
+            while not until() and not tymer.expired:
+                doist.recur()
+                time.sleep(doist.tock)
+            return until()
+
+        def approve(serder):
+            tor.interact(data=[dict(i=serder.pre, s=serder.snh, d=serder.said)])
+            _replay(torHby, tor.pre, teeHby)
+
+        def complete(sn):
+            return anchorer.complete(tee.kever.prefixer, coring.Seqner(sn=sn))
+
+        anchorer.delegation(pre=tee.pre, sn=0, proxy=proxy)
+        assert run(lambda: teeHby.db.dune.get(keys=(tee.pre, tee.pre)) is not None)
+        try:
+            yield SimpleNamespace(
+                anchorer=anchorer,
+                doist=doist,
+                tor=tor,
+                tee=tee,
+                teeHby=teeHby,
+                wanHby=wanHby,
+                proxy=proxy,
+                run=run,
+                approve=approve,
+                complete=complete,
+            )
+        finally:
+            doist.exit()
+
+
+def test_anchorer_sends_delegation_chain_to_witnesses(delegation):
+    """Each approved establishment event must leave the delegatee's witnesses holding the
+    delegator's KEL up to the approving event before the delegation completes."""
+    d = delegation
+    assert d.tor.pre not in d.wanHby.kevers
+
+    d.approve(d.tee.kever.serder)
+    assert d.run(lambda: d.complete(0))
+    assert d.wanHby.kevers[d.tor.pre].sn == 1
+
+    # The witness's copy is now stale with respect to the approval of a rotation
+    d.tee.rotate()
+    d.anchorer.delegation(pre=d.tee.pre, sn=1, proxy=d.proxy)
+    said = d.tee.kever.serder.said
+    assert d.run(lambda: d.teeHby.db.dune.get(keys=(d.tee.pre, said)) is not None)
+    assert not d.complete(1)
+    assert d.wanHby.kevers[d.tor.pre].sn == 1
+
+    d.approve(d.tee.kever.serder)
+    assert d.run(lambda: d.complete(1))
+    assert d.wanHby.kevers[d.tor.pre].sn == 2
+
+
+def test_anchorer_resumes_publication_after_restart(delegation):
+    """An approved event still waiting on publication is sent by a new Anchorer."""
+    d = delegation
+    d.approve(d.tee.kever.serder)
+    d.anchorer.processUnanchoredEscrow()
+    assert d.teeHby.db.dpub.get(keys=(d.tee.pre, d.tee.pre)) is not None
+    assert not d.complete(0)
+
+    d.doist.remove([d.anchorer])
+    restarted = delegating.Anchorer(hby=d.teeHby)
+    d.doist.extend([restarted])
+
+    assert d.run(lambda: d.complete(0))
+    assert d.tor.pre in d.wanHby.kevers
 
 
 def test_anchorer_seals_approved_event():
