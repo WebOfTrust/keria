@@ -326,7 +326,7 @@ class SignedHeaderAuthenticator(Authenticator):
             )
 
         # @authority comes from Host, and drops only the default port of the
-        # scheme this request arrived with (KERI profile version 1.2,
+        # scheme this request arrived with (KERI profile version 1.2.1,
         # section 2), so KERIA passes that scheme.
         try:
             verified = httpsigning.verifyRequest(
@@ -398,7 +398,7 @@ class SignedHeaderAuthenticator(Authenticator):
 
         # The signature verifies under any current key of Signify-Resource's
         # key state that alone satisfies the signing threshold (KERI profile
-        # version 1.2, section 8). For a Signify controller with one key, or
+        # version 1.2.1, section 8). For a Signify controller with one key, or
         # after a passcode rotation, that is its first current key; for '1'
         # over two keys, which signify-ts's createSignedRequest signs with its
         # first key, either key. A key state with no such key, such as a

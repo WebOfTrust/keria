@@ -27,14 +27,14 @@ from keria.app import agenting
 from keria.core import authing, httping
 
 VECTORS = os.path.join(os.path.dirname(__file__), "..", "vectors", "keri-rfc9421")
-PROFILE = "https://github.com/bakobo/fiki/blob/keri-profile-v1.2/docs/keri-profile.md"
+PROFILE = "https://github.com/bakobo/fiki/blob/keri-profile-v1.2.1/docs/keri-profile.md"
 
 
 def loadVectors(name):
     with open(os.path.join(VECTORS, f"{name}.json"), encoding="utf-8") as f:
         vectors = json.load(f)
-    assert vectors["keri_vectors_format"] == 8
-    assert vectors["profile"]["version"] == "1.2"
+    assert vectors["keri_vectors_format"] == 9
+    assert vectors["profile"]["version"] == "1.2.1"
     assert vectors["profile"]["where"] == PROFILE
     return vectors
 
@@ -382,7 +382,7 @@ def test_vector_legacy_sufficient_keys():
     """Legacy requests from controllers with more than one current key go
     through KERIA's legacy path against the key state each case states, and
     verify under any current key that alone satisfies the signing threshold
-    (profile version 1.2, section 8): accepted, or refused with the case's
+    (profile version 1.2.1, section 8): accepted, or refused with the case's
     code. A case whose key_state is null is one KERIA serves no agent for."""
     vectors = loadVectors("legacy")
     generated = 0

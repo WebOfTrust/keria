@@ -1,6 +1,6 @@
 # KERI profile RFC 9421 vectors
 
-These five JSON files are copied verbatim from fiki, `vectors/keri/`, at commit `63821f7ac4fd6e4062b3932e77e325a7227b4f6d` (fiki main, the merge of bakobo/fiki#32, tagged `keri-profile-v1.2`), `keri_vectors_format` 8, which targets [version 1.2 of the KERI profile](https://github.com/bakobo/fiki/blob/keri-profile-v1.2/docs/keri-profile.md). fiki is an RFC 9421 implementation independent of keripy and KERIA and generates them itself (`vectors/keri/generate.py` there). keripy and signify-ts carry identical copies.
+These five JSON files are copied verbatim from fiki, `vectors/keri/`, at commit `add9b1e14b0fa2b13d82feb0820c72fcfd143d7d` (fiki main, tagged `keri-profile-v1.2.1`), `keri_vectors_format` 9, which targets [version 1.2.1 of the KERI profile](https://github.com/bakobo/fiki/blob/keri-profile-v1.2.1/docs/keri-profile.md). fiki is an RFC 9421 implementation independent of keripy and KERIA and generates them itself (`vectors/keri/generate.py` there). keripy carries identical copies, and signify-ts carries identical copies of all but `legacy.json`.
 
 Do not edit them here. A case that disagrees with KERIA is resolved against the profile and, if the vector is wrong, fixed at the source and copied again.
 
