@@ -101,4 +101,32 @@ def test_spec_resource(helpers):
         assert "/states" in paths
         assert "/config" in paths
 
+        schemas = sd["components"]["schemas"]
+        assert schemas["CompletedOOBIOperation"]["properties"]["response"] == {
+            "oneOf": [
+                {"$ref": "#/components/schemas/KeyStateRecord"},
+                {"$ref": "#/components/schemas/OOBIMetadata"},
+            ]
+        }
+        assert schemas["QueryMetadata"]["properties"]["sn"]["type"] == "string"
+        assert schemas["QueryMetadata"]["required"] == ["pre"]
+        assert (
+            schemas["HabState"]["properties"]["windexes"]["items"]["type"] == "integer"
+        )
+        seal = {"$ref": "#/components/schemas/Seal"}
+        assert schemas["QueryMetadata"]["properties"]["anchor"] == seal
+        assert schemas["RegistryOperationMetadata"]["properties"]["anchor"] == seal
+        assert schemas["RegistryOperationResponse"]["properties"]["anchor"] == seal
+        assert schemas["DelegatorOperationMetadata"]["properties"]["anchor"] == {
+            "$ref": "#/components/schemas/Ixn"
+        }
+        assert schemas["CredentialStateAnchor"]["properties"]["s"]["type"] == "integer"
+        for state in ("CredentialStateIssOrRev", "CredentialStateBisOrBrv"):
+            assert schemas[state]["properties"]["a"] == {
+                "$ref": "#/components/schemas/CredentialStateAnchor"
+            }
+        done = schemas["CompletedDoneOperation"]["properties"]["response"]["oneOf"]
+        assert {"$ref": "#/components/schemas/IXN_V_1"} in done
+        assert {"$ref": "#/components/schemas/IXN_V_2"} in done
+
         _validate_openapi_semantics(sd)
