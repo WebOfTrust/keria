@@ -7,11 +7,10 @@ keria.core.operation module
 
 from dataclasses import dataclass, field
 from marshmallow import fields
-from typing import Union
+from typing import Optional, Union
 from marshmallow_dataclass import class_schema
-from keria.app import aiding, credentialing
+from keria.app import aiding
 from keria.app.credentialing import (
-    Anchor,
     AnchoringEvent,
     ACDC_V_1,
     ACDC_V_2,
@@ -64,14 +63,10 @@ class PendingOOBIOperation(BaseOOBIOperation, PendingOperation):
 
 @dataclass(kw_only=True)
 class CompletedOOBIOperation(BaseOOBIOperation, CompletedOperation):
-    response: aiding.KeyStateRecord = field(
-        default_factory=aiding.KeyStateRecord,
-        metadata={
-            "marshmallow_field": fields.Nested(
-                class_schema(aiding.KeyStateRecord), required=True
-            )
-        },
-    )
+    # OOBIMetadata when the OOBI has no AID with key state, e.g. a schema OOBI
+    response: Union[aiding.KeyStateRecord, OOBIMetadata] = field(
+        default=None, metadata={"required": True}
+    )  # type: ignore
 
 
 @dataclass(kw_only=True)
@@ -92,12 +87,14 @@ OOBIOperation = Union[PendingOOBIOperation, CompletedOOBIOperation, FailedOOBIOp
 @dataclass
 class QueryMetadata:
     pre: str
-    sn: int
-    anchor: credentialing.Anchor = field(
-        default_factory=credentialing.Anchor,
+    sn: Optional[str] = field(
+        default=None, metadata={"marshmallow_field": fields.String(required=False)}
+    )
+    anchor: aiding.Seal = field(
+        default_factory=aiding.Seal,
         metadata={
             "marshmallow_field": fields.Nested(
-                class_schema(credentialing.Anchor), required=False
+                class_schema(aiding.Seal), required=False
             )
         },
     )
@@ -245,7 +242,9 @@ DelegationOperation = Union[
 
 @dataclass
 class DoneOperationMetadata:
-    response: Union[ICP_V_1, ICP_V_2, ROT_V_1, ROT_V_2, EXN_V_1, EXN_V_2]  # type: ignore
+    response: Union[
+        ICP_V_1, ICP_V_2, ROT_V_1, ROT_V_2, IXN_V_1, IXN_V_2, EXN_V_1, EXN_V_2
+    ]  # type: ignore
     pre: str = None
 
 
@@ -268,9 +267,9 @@ class PendingDoneOperation(BaseDoneOperation, PendingOperation):
 
 @dataclass(kw_only=True)
 class CompletedDoneOperation(BaseDoneOperation, CompletedOperation):
-    response: Union[ICP_V_1, ICP_V_2, ROT_V_1, ROT_V_2, EXN_V_1, EXN_V_2] = field(
-        default=None, metadata={"required": True}
-    )  # type: ignore
+    response: Union[
+        ICP_V_1, ICP_V_2, ROT_V_1, ROT_V_2, IXN_V_1, IXN_V_2, EXN_V_1, EXN_V_2
+    ] = field(default=None, metadata={"required": True})  # type: ignore
 
 
 @dataclass(kw_only=True)
@@ -345,14 +344,7 @@ KelOperation = Union[
 class DelegatorOperationMetadata:
     pre: str
     teepre: str
-    anchor: credentialing.Anchor = field(
-        default_factory=credentialing.Anchor,
-        metadata={
-            "marshmallow_field": fields.Nested(
-                class_schema(credentialing.Anchor), required=False
-            )
-        },
-    )
+    anchor: Union[IXN_V_1, IXN_V_2] = field(default=None, metadata={"required": False})  # type: ignore
     depends: KelOperation = None  # type: ignore
 
 
@@ -606,20 +598,20 @@ ChallengeOperation = Union[
 class RegistryOperationMetadata:
     pre: str
     depends: KelOperation  # type: ignore
-    anchor: Anchor = field(
-        default_factory=Anchor,
+    anchor: aiding.Seal = field(
+        default_factory=aiding.Seal,
         metadata={
-            "marshmallow_field": fields.Nested(class_schema(Anchor), required=True)
+            "marshmallow_field": fields.Nested(class_schema(aiding.Seal), required=True)
         },
     )
 
 
 @dataclass
 class RegistryOperationResponse:
-    anchor: Anchor = field(
-        default_factory=Anchor,
+    anchor: aiding.Seal = field(
+        default_factory=aiding.Seal,
         metadata={
-            "marshmallow_field": fields.Nested(class_schema(Anchor), required=True)
+            "marshmallow_field": fields.Nested(class_schema(aiding.Seal), required=True)
         },
     )
 

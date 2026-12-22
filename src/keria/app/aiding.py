@@ -529,9 +529,9 @@ class HabState(HabStateBase):
         default=False,
         metadata={"marshmallow_field": fields.Boolean(required=False)},
     )
-    windexes: list[str] = field(
+    windexes: list[int] = field(
         default_factory=list,
-        metadata={"marshmallow_field": fields.List(fields.String(), required=False)},
+        metadata={"marshmallow_field": fields.List(fields.Integer(), required=False)},
     )
 
 

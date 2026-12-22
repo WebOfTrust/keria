@@ -24,7 +24,6 @@ from ..core import httping, longrunning
 from marshmallow import fields, Schema as MarshmallowSchema
 from typing import List, Dict, Any, Optional, Literal, Union
 from .aiding import (
-    Seal,
     ICP_V_1,
     ICP_V_2,
     ROT_V_1,
@@ -132,13 +131,19 @@ class Schema:
 
 
 @dataclass
+class CredentialStateAnchor:
+    s: int
+    d: str
+
+
+@dataclass
 class CredentialStateBase:
     vn: List[int]
     i: str
     s: str
     d: str
     ri: str
-    a: Seal
+    a: CredentialStateAnchor
     dt: str
     et: str  # Will be narrowed in the subclasses
 

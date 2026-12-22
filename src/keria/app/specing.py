@@ -58,6 +58,12 @@ class AgentSpecResource:
             "Seal", schema=marshmallow_dataclass.class_schema(aiding.Seal)()
         )
         self.spec.components.schema(
+            "CredentialStateAnchor",
+            schema=marshmallow_dataclass.class_schema(
+                credentialing.CredentialStateAnchor
+            )(),
+        )
+        self.spec.components.schema(
             "IXN_V_1",
             schema=marshmallow_dataclass.class_schema(aiding.IXN_V_1)(),
         )
@@ -547,6 +553,14 @@ class AgentSpecResource:
             "FailedOOBIOperation",
             schema=marshmallow_dataclass.class_schema(optypes.FailedOOBIOperation)(),
         )
+        self.spec.components.schemas["CompletedOOBIOperation"]["properties"][
+            "response"
+        ] = {
+            "oneOf": [
+                {"$ref": "#/components/schemas/KeyStateRecord"},
+                {"$ref": "#/components/schemas/OOBIMetadata"},
+            ]
+        }
         self.spec.components.schemas["OOBIOperation"] = {
             "oneOf": [
                 {"$ref": "#/components/schemas/PendingOOBIOperation"},
@@ -837,6 +851,8 @@ class AgentSpecResource:
                 {"$ref": "#/components/schemas/ICP_V_2"},
                 {"$ref": "#/components/schemas/ROT_V_1"},
                 {"$ref": "#/components/schemas/ROT_V_2"},
+                {"$ref": "#/components/schemas/IXN_V_1"},
+                {"$ref": "#/components/schemas/IXN_V_2"},
                 {"$ref": "#/components/schemas/EXN_V_1"},
                 {"$ref": "#/components/schemas/EXN_V_2"},
             ]
@@ -861,6 +877,8 @@ class AgentSpecResource:
                 {"$ref": "#/components/schemas/ICP_V_2"},
                 {"$ref": "#/components/schemas/ROT_V_1"},
                 {"$ref": "#/components/schemas/ROT_V_2"},
+                {"$ref": "#/components/schemas/IXN_V_1"},
+                {"$ref": "#/components/schemas/IXN_V_2"},
                 {"$ref": "#/components/schemas/EXN_V_1"},
                 {"$ref": "#/components/schemas/EXN_V_2"},
             ]
@@ -964,6 +982,9 @@ class AgentSpecResource:
         self.spec.components.schemas["DelegatorOperationMetadata"]["properties"][
             "depends"
         ] = {"$ref": "#/components/schemas/KelOperation"}
+        self.spec.components.schemas["DelegatorOperationMetadata"]["properties"][
+            "anchor"
+        ] = {"$ref": "#/components/schemas/Ixn"}
 
         self.spec.components.schema(
             "PendingDelegatorOperation",
