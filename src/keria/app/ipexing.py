@@ -51,6 +51,10 @@ class IpexAdmitCollectionEnd:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/ExchangeOperation'
+           400:
+              description: Missing field, invalid route, or an invalid message for the recipient or group
+           404:
+              description: Identifier not found
 
         """
         agent = req.context.agent
@@ -223,6 +227,10 @@ class IpexGrantCollectionEnd:
                     schema:
                         type: object
                         $ref: '#/components/schemas/ExchangeOperation'
+           400:
+              description: Missing field, invalid route, or an invalid message for the recipient or group
+           404:
+              description: Identifier not found
 
         """
         agent = req.context.agent
@@ -383,6 +391,10 @@ class IpexApplyCollectionEnd:
                         schema:
                             type: object
                             $ref: '#/components/schemas/ExchangeOperation'
+            400:
+                description: Missing field, invalid route, or an invalid message for the recipient or group
+            404:
+                description: Identifier not found
 
         """
         agent = req.context.agent
@@ -537,6 +549,10 @@ class IpexOfferCollectionEnd:
                       schema:
                           type: object
                           $ref: '#/components/schemas/ExchangeOperation'
+           400:
+              description: Missing field, invalid route, or an invalid message for the recipient or group
+           404:
+              description: Identifier not found
 
         """
         agent = req.context.agent
@@ -695,6 +711,10 @@ class IpexAgreeCollectionEnd:
                     schema:
                         type: object
                         $ref: '#/components/schemas/ExchangeOperation'
+           400:
+              description: Missing field, invalid route, or an invalid message for the recipient or group
+           404:
+              description: Identifier not found
 
         """
         agent = req.context.agent

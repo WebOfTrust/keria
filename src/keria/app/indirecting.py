@@ -60,6 +60,14 @@ class HttpEnd:
         responses:
            204:
               description: KEL EXN, QRY, RPY event accepted.
+           400:
+              description: CESR destination header missing, or a body that is not valid JSON
+           404:
+              description: Unknown destination AID, or a mailbox request
+           406:
+              description: Content type is not application/cesr
+           412:
+              description: CESR attachment header missing
 
         """
         if req.method == "OPTIONS":
@@ -132,6 +140,10 @@ class HttpEnd:
               description: Mailbox query response for server sent events
            204:
               description: KEL or EXN event accepted.
+           400:
+              description: CESR destination header missing
+           404:
+              description: Unknown destination AID
         """
         if req.method == "OPTIONS":
             rep.status = falcon.HTTP_200

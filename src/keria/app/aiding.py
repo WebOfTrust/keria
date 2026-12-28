@@ -304,6 +304,8 @@ class AgentResourceEnd:
               description: Successfully updated the agent configuration.
             400:
               description: Bad request. This could be due to missing or invalid parameters.
+            403:
+              description: Invalid signature on the request
             404:
               description: The requested agent was not found.
             500:
@@ -668,6 +670,8 @@ class IdentifierCollectionEnd:
                         - $ref: '#/components/schemas/DoneOperation'
             400:
                 description: Bad request. This could be due to missing or invalid parameters.
+            500:
+                description: Keys for the new identifier could not be created
         """
         agent = req.context.agent
         try:
@@ -1046,6 +1050,10 @@ class IdentifierResourceEnd:
                         - $ref: '#/components/schemas/SubmitOperation'
             400:
               description: Bad request. This could be due to missing or invalid parameters.
+            404:
+              description: Identifier not found
+            500:
+              description: Keys for the rotation could not be saved
         """
         if not name:
             raise falcon.HTTPBadRequest(description="name is required")
@@ -1990,6 +1998,8 @@ class ChallengeResourceEnd:
         responses:
            202:
               description: Success submission of signed challenge/response
+           400:
+              description: Unknown identifier, or 'words', 'sig' or 'recipient' missing
         """
         agent = req.context.agent
         hab = (
@@ -2072,6 +2082,10 @@ class ChallengeVerifyResourceEnd:
                 application/json:
                   schema:
                     $ref: '#/components/schemas/ChallengeOperation'
+           400:
+              description: Required field 'words' missing
+           404:
+              description: Unknown challenge response source
         """
         agent = req.context.agent
 
@@ -2129,6 +2143,10 @@ class ChallengeVerifyResourceEnd:
         responses:
            202:
               description: Success submission of signed challenge/response
+           400:
+              description: Required field 'aid' or 'said' missing
+           404:
+              description: Unknown challenge response source
         """
         agent = req.context.agent
         body = req.get_media()
@@ -2248,6 +2266,8 @@ class ContactCollectionEnd:
                         type: array
                         items:
                             $ref: '#/components/schemas/Contact'
+           400:
+              description: filter_value missing while filter_field is set
         """
         # TODO:  Add support for sorting
         agent = req.context.agent
@@ -2359,6 +2379,10 @@ class ContactImageResourceEnd:
          responses:
            200:
               description: Image successfully uploaded
+           400:
+              description: Image too big to save
+           404:
+              description: Unknown contact identifier
 
         """
         agent = req.context.agent
