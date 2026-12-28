@@ -380,6 +380,8 @@ class RegistryCollectionEnd:
               description: The requested registry is not a valid reference to an identifier.
            400:
               description: Registry already in use.
+           500:
+              description: Keys for the rotation that anchors the event could not be saved
 
         """
         agent = req.context.agent
@@ -732,7 +734,7 @@ class CredentialVerificationCollectionEnd:
                     schema:
                         description: long running operation of credential processing
                         $ref: '#/components/schemas/CredentialOperation'
-           404:
+           400:
               description: Malformed ACDC or iss event
         """
         agent = req.context.agent
@@ -925,6 +927,10 @@ class CredentialCollectionEnd:
                             $ref: '#/components/schemas/CredentialOperation'
             400:
                 description: Bad request. This could be due to missing or invalid data.
+            404:
+                description: Identifier or registry not found
+            500:
+                description: Keys for the rotation that anchors the event could not be saved
 
         """
         agent = req.context.agent
@@ -1123,8 +1129,8 @@ class CredentialResourceEnd:
         responses:
            204:
               description: Credential deleted successfully
-           400:
-             description: The requested credential was not found
+           404:
+              description: The requested credential was not found
         """
         agent = req.context.agent
         reger = agent.rgy.reger
@@ -1231,6 +1237,8 @@ class CredentialResourceDeleteEnd:
                 description: Bad request. This could be due to invalid revocation event or other invalid parameters.
             404:
                 description: The requested identifier or credential was not found.
+            500:
+                description: Keys for the rotation that anchors the event could not be saved
         """
 
         agent = req.context.agent

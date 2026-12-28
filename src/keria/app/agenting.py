@@ -1756,6 +1756,8 @@ class BootEnd:
                         schema: ref: '#/components/schemas/KeyStateRecord'
             400:
                 description: Bad request, missing required fields or invalid inception event
+            401:
+                description: Missing or invalid basic auth credentials for the boot endpoint
             409:
                 description: Conflict, agent for controller already exists
 
@@ -1995,8 +1997,12 @@ class KeyEventCollectionEnd:
                         type: array
                         items:
                             $ref: '#/components/schemas/KeyEventRecord'
+           400:
+              description: Required parameter 'pre' missing
            404:
               description: Identifier not found in Key event database
+           500:
+              description: An event of the key event log is missing from the database
 
 
         """
@@ -2063,6 +2069,10 @@ class OOBICollectionEnd:
                 application/json:
                   schema:
                     $ref: '#/components/schemas/OOBIOperation'
+           400:
+              description: Request body has neither 'rpy' nor 'url'
+           501:
+              description: Resolving an OOBI from 'rpy' is not supported
 
         """
         agent = req.context.agent
@@ -2133,6 +2143,10 @@ class OobiResourceEnd:
                   application/json:
                     schema:
                         $ref: '#/components/schemas/OOBI'
+            400:
+              description: Invalid alias to generate an OOBI
+            404:
+              description: No endpoint for the requested role
         """
         agent = req.context.agent
         hab = agent.hby.habByName(alias)
@@ -2249,6 +2263,8 @@ class QueryCollectionEnd:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/QueryOperation'
+           400:
+              description: Required field 'pre' missing
            404:
               description: Identifier not found in Key event database
 
